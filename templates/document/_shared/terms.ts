@@ -33,8 +33,6 @@ export interface TermSection {
   title?: string
   version?: number
   blocks: ParsedTerm[]
-  /** True when the section is short enough to be kept on a single page. */
-  keepTogether: boolean
 }
 
 interface ResolveOptions {
@@ -46,16 +44,8 @@ interface ResolveOptions {
   condition?: (condition: string) => boolean
 }
 
-const KEEP_TOGETHER_MAX_CHARS = 1800
-
 const applyConditionals = (markdown: string, condition?: (condition: string) => boolean) =>
   condition ? markdown.replace(/\{\{#if\s+([^}]+?)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_match, expression: string, inner: string) => (condition(expression) ? inner : '')) : markdown
-
-const textLength = (blocks: ParsedTerm[]) =>
-  blocks.reduce(
-    (sum, block) => sum + (block.text?.length ?? 0) + (block.items ?? []).reduce((acc, item) => acc + item.text.length + (item.subitems ?? []).reduce((a, s) => a + s.text.length, 0), 0),
-    0
-  )
 
 /**
  * Turns a `terms` payload into renderable sections.
@@ -69,20 +59,16 @@ export function resolveTerms(raw: TermsInput | undefined, options: ResolveOption
 
   const items = (raw?.items ?? []).filter((item) => item.title?.trim() || item.content?.trim())
   if (items.length > 0) {
-    return items.map((item, index) => {
-      const blocks = parse(item.content ?? '')
-      return {
-        number: index + 1,
-        title: item.title?.trim() || undefined,
-        version: item.version,
-        blocks,
-        keepTogether: textLength(blocks) <= KEEP_TOGETHER_MAX_CHARS,
-      }
-    })
+    return items.map((item, index) => ({
+      number: index + 1,
+      title: item.title?.trim() || undefined,
+      version: item.version,
+      blocks: parse(item.content ?? ''),
+    }))
   }
 
   const legacy = raw?.content?.trim() ? raw.content : fallback
   if (!legacy?.trim()) return []
 
-  return [{ blocks: parse(legacy), keepTogether: false }]
+  return [{ blocks: parse(legacy) }]
 }

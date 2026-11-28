@@ -53,8 +53,8 @@ const toChunk = (parts: Part[]) => ({ parts, fits: parts.reduce((height, part) =
 /**
  * The pieces the page breaker may move between pages. The rule is "keep with next": anything that introduces
  * something (headings, term titles, lead-in lines) stays with the first paragraph or list item that follows it,
- * even across several headings or into the next section. A list may break between its items. A short section
- * stays whole.
+ * even across several headings or into the next section. Anywhere else a page may break between paragraphs or list
+ * items, so that pages fill up; keeping whole sections together left large blank gaps.
  */
 const chunks = computed(() => {
   const result: ReturnType<typeof toChunk>[] = []
@@ -63,16 +63,6 @@ const chunks = computed(() => {
   for (const section of props.sections) {
     if (section.title) pending.push({ kind: 'title', text: `${section.number}. ${section.title}` })
     const parts = section.blocks.flatMap((block) => blockParts(block, Boolean(section.title)))
-
-    if (section.keepTogether && parts.some((part) => !introduces(part))) {
-      const whole = toChunk([...pending, ...parts])
-      // A section ending on a lead-in still has to travel with what follows, so it is split up below instead.
-      if (whole.fits && !introduces(parts[parts.length - 1]!)) {
-        result.push(whole)
-        pending = []
-        continue
-      }
-    }
 
     for (const part of parts) {
       pending.push(part)

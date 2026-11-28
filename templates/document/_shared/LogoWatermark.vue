@@ -4,10 +4,11 @@ import { Image, View } from './pdf'
 defineProps<{ src?: string }>()
 
 /**
- * Sits whole in the bottom margin, 20pt in from the page's left and bottom edges. Footers start 40pt in, hence -20.
- * Its top is 116pt up the page, under the 120pt bottom padding, so body text never runs over it.
+ * A large faded logo in the bottom-left corner, whole on the page: 20pt in from the left and bottom edges. Footers start
+ * 40pt in, hence -20. It reaches higher than the bottom margin, so place it in the first element on the page: that way
+ * all text is drawn on top of it.
  */
-const position = { position: 'absolute', left: -20, bottom: -20, width: 96, height: 96 } as const
+const position = { position: 'absolute', left: -20, bottom: -20, width: 180, height: 180 } as const
 </script>
 
 <template>
