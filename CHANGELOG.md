@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.30
+
+[compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.29...v0.3.30)
+
+### 🚀 Enhancements
+
+- Implement content retrieval for signed documents and enhance signer validation ([b2e2992](https://github.com/Modest-Human-Brands/mdoc/commit/b2e2992))
+
+### 💅 Refactors
+
+- Update LogoWatermark positioning and improve Terms section handling ([80a986a](https://github.com/Modest-Human-Brands/mdoc/commit/80a986a))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.29
 
 [compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.27...v0.3.29)
