@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.3.31
+
+[compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.30...v0.3.31)
+
+### 🚀 Enhancements
+
+- Add server-side signing plugin with certificate validation ([f8881f0](https://github.com/Modest-Human-Brands/mdoc/commit/f8881f0))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.30
 
 [compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.29...v0.3.30)
