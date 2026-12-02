@@ -14,9 +14,9 @@ const PUBLIC_GET = [
   /^\/api\/organization\/[\da-f]{32}\/logo\/[\da-f]{40}\.png$/,
 ]
 
-// The signer's browser has no API key: these four routes are authenticated by the magic-link token (or the signing
+// The signer's browser has no API key: these routes are authenticated by the magic-link token (or the signing
 // session it creates) inside the handler, and are rate limited per client address.
-const SIGNER_POST = /^\/api\/document\/[^/]+\/(session\/verify|sign\/prepare|sign\/client|sign\/server)$/
+const SIGNER_POST = /^\/api\/document\/[^/]+\/(session\/verify|session\/content|sign\/prepare|sign\/client|sign\/server)$/
 const SIGNER_LIMIT = { windowMs: 60_000, max: 30 }
 const hits = new Map<string, { count: number; resetAt: number }>()
 

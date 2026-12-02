@@ -2,36 +2,30 @@ import { defineEventHandler, getRouterParam, HTTPError, readBody } from 'nitro/h
 import { useRuntimeConfig } from 'nitro/runtime-config'
 import { z } from 'zod'
 
-import type { NotionDocument } from '~/server/types'
-import notion from '~/server/utils/notion'
-import { readQueue, sameEmail } from '~/server/utils/routing-queue'
+import { readInvitedSigner, signingView } from '~/server/utils/signing-view'
 import { toRouteError } from '~/server/utils/route-error'
-import { readSessionToken } from '~/server/utils/session-token'
 
 const bodySchema = z.object({ sessionToken: z.string().min(1, 'Session token is required') })
 
-/** Public: the signer's browser calls this with only the magic-link token, which is the credential. */
+/**
+ * Public: the signer's browser calls this with only the magic-link token, which is the credential. It answers with
+ * everything the signing page shows, so that the page never needs the sender's API key.
+ */
 export default defineEventHandler(async (event) => {
   try {
     const id = getRouterParam(event, 'id')
     if (!id) throw new HTTPError({ statusCode: 400, statusMessage: 'Document ID is required' })
 
     const { sessionToken } = bodySchema.parse(await readBody(event))
-    const token = readSessionToken(sessionToken, id, useRuntimeConfig().private.jwtSecret as string)
-
-    const document = (await notion.pages.retrieve({ page_id: id })) as unknown as NotionDocument
-    const signers = readQueue(document)
-    if (signers.length === 0) throw new HTTPError({ statusCode: 500, statusMessage: 'Document envelope is corrupted or missing routing data.' })
-
-    const targetSigner = signers.find((signer) => sameEmail(signer.email, token.signerEmail))
-    if (!targetSigner) throw new HTTPError({ statusCode: 403, statusMessage: 'Signer not found in the routing queue.' })
+    const { document, signers, signer } = await readInvitedSigner(id, sessionToken, useRuntimeConfig().private.jwtSecret as string)
 
     return {
       isValid: true,
-      signerEmail: targetSigner.email,
-      role: targetSigner.role,
-      order: targetSigner.order,
-      status: targetSigner.status,
+      signerEmail: signer.email,
+      role: signer.role,
+      order: signer.order,
+      status: signer.status,
+      document: await signingView(document, signers, signer),
     }
   } catch (error: unknown) {
     toRouteError(error, 'document/[id]/session/verify POST')
