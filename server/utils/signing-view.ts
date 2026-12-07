@@ -3,8 +3,8 @@ import { HTTPError } from 'nitro/h3'
 import type { NotionDocument, NotionProject, NotionUser } from '~/server/types'
 import notion from '~/server/utils/notion'
 import notionTextStringify from '~/server/utils/notion-text-stringify'
-import { readQueue, sameEmail, type SignerDetails } from '~/server/utils/routing-queue'
-import { readSessionToken } from '~/server/utils/session-token'
+import { readQueue, type SignerDetails } from '~/server/utils/routing-queue'
+import { readSessionToken, signerOfToken } from '~/server/utils/session-token'
 import { templateRegistry } from '~/server/utils/template-registry'
 
 import '~/templates/document'
@@ -30,10 +30,10 @@ export async function readInvitedSigner(id: string, sessionToken: string, jwtSec
     throw error
   }
 
-  const signer = signers.find((entry) => sameEmail(entry.email, token.signerEmail))
+  const signer = signerOfToken(token, signers)
   if (!signer) throw forbidden('Signer not found in the routing queue.')
 
-  return { document, signers, signer }
+  return { document, signers, signer, expiresAt: new Date(token.exp * 1000).toISOString() }
 }
 
 const nameOf = async (pageId: string | undefined) => {

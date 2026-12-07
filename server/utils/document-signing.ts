@@ -4,7 +4,7 @@ import { createCanvas } from '@napi-rs/canvas'
 import type { NotionDocument } from '~/server/types'
 import notion from '~/server/utils/notion'
 import { cleanTelemetry, readQueue, sameEmail, toRichText, withDocumentLock, type SignerCertificate, type SignerDetails } from '~/server/utils/routing-queue'
-import { readSessionToken } from '~/server/utils/session-token'
+import { readSessionToken, signerOfToken } from '~/server/utils/session-token'
 import { removeDocument, writeDocument } from '~/server/utils/documents'
 import { documentFiles } from '~/server/utils/document-file'
 import type { SignSession } from '~/server/utils/sign-sessions'
@@ -150,7 +150,7 @@ export async function resolveSigningContext(id: string, sessionToken: string, jw
 
   const document = (await notion.pages.retrieve({ page_id: id })) as unknown as NotionDocument
   const signers = readQueue(document)
-  const currentSigner = assertCanSign(document, signers, decodedToken.signerEmail)
+  const currentSigner = assertCanSign(document, signers, signerOfToken(decodedToken, signers)?.email ?? '')
 
   const templateDef = getTemplateOrThrow(document.properties['Template ID']?.select?.name)
   const allowedOrders = requiredSignerOrders(templateDef)

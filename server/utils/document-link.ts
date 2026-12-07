@@ -12,8 +12,8 @@ const publicBase = (fallbackOrigin?: string) => {
 /** The public, read-only link of a stored document. This is where every QR code points by default. */
 export function documentViewUrl(id: string, fallbackOrigin?: string): string | undefined {
   const base = publicBase(fallbackOrigin)
-  // Without dashes: a shorter link means a sparser QR code with larger modules.
-  return base ? `${base}/api/document/${encodeURIComponent(normalizeId(id))}/view` : undefined
+  // Short and without dashes: a shorter link means a sparser QR code with larger modules.
+  return base ? `${base}/d/${encodeURIComponent(normalizeId(id))}` : undefined
 }
 
 /** A stand-in link so previews and sample PDFs show the QR code that real documents get. */

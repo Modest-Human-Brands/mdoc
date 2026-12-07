@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const lifetime = tokenLifetimeSeconds(expiresIn)
-    const sessionToken = issueSessionToken({ documentId: envelopeId, signerEmail: targetSigner.email, role: targetSigner.role }, config.private.jwtSecret as string, lifetime)
+    const sessionToken = issueSessionToken({ documentId: envelopeId, order: targetSigner.order }, config.private.jwtSecret as string, lifetime)
 
     return {
       signer: targetSigner.email,

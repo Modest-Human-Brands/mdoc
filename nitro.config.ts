@@ -47,7 +47,7 @@ export default defineConfig({
       documentSecretAccessKey: process.env.NITRO_MDOC_PRIVATE_DOCUMENT_SECRET_ACCESS_KEY || '',
     },
   },
-  storage: {
+  kv: {
     fs: {
       driver: 'fs',
       base: './static',

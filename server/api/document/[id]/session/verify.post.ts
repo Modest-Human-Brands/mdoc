@@ -17,10 +17,11 @@ export default defineEventHandler(async (event) => {
     if (!id) throw new HTTPError({ statusCode: 400, statusMessage: 'Document ID is required' })
 
     const { sessionToken } = bodySchema.parse(await readBody(event))
-    const { document, signers, signer } = await readInvitedSigner(id, sessionToken, useRuntimeConfig().private.jwtSecret as string)
+    const { document, signers, signer, expiresAt } = await readInvitedSigner(id, sessionToken, useRuntimeConfig().private.jwtSecret as string)
 
     return {
       isValid: true,
+      expiresAt,
       signerEmail: signer.email,
       role: signer.role,
       order: signer.order,

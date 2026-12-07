@@ -96,7 +96,7 @@ All API routes are exposed under `/api/**` with CORS enabled.
 | `PUT`       | `/api/document/:id`                           | Edit a `Draft`: replace its data and re-render. The template cannot change. | `:id`, body: `{ revision, data, name?, contactId?, projectId? }`                                                 |
 | `GET`       | `/api/document/:id/content`                   | Serve PDF file or thumbnail PNG (`?type=image`, `?download`).               | `:id`, query: `type`, `download`                                                                                 |
 | `POST`      | `/api/document/:id/envelope`                  | Configure signer queue and initiate envelope (`Sent` status).               | `:id`, body: `{ routingType, signers }`                                                                          |
-| `POST`      | `/api/document/:id/session`                   | Generate JWT signer session token for magic-link signing.                   | `:id`, body: `{ signerEmail, expiresIn? }`                                                                       |
+| `POST`      | `/api/document/:id/session`                   | Generate a signer session token (30 characters) for magic-link signing.     | `:id`, body: `{ signerEmail, expiresIn? }`                                                                       |
 | `POST`      | `/api/document/:id/session/verify`            | Verify active signer session token.                                         | `:id`, body: `{ sessionToken }`                                                                                  |
 | `POST`      | `/api/document/:id/sign/prepare`              | Apply visual stamps and inject `/ByteRange` placeholder for signing.        | `:id`, body: `{ sessionToken, fields, certificateDerHex? }`                                                      |
 | `POST`      | `/api/document/:id/sign/client`               | Inject hardware DSC signature (USB token / SmartCard / WebCrypto).          | Body: `{ sessionId, signatureHex }`                                                                              |
@@ -141,7 +141,7 @@ Validation errors return HTTP `400 Bad Request` with an exact path to the offend
 
 > **Editing drafts.** Only a `Draft` can be edited (`PUT /api/document/:id`, otherwise 403 `not_draft`). It takes the same data as creation; `template`/`templateId` is 400 `template_immutable`. Send the `revision` from `GET /api/document/:id` (409 `stale_revision` if the document changed since). The PDF is re-rendered with the current organisation branding and term wording, and the document keeps its ID and share link. A `Ready` document can be switched back to `Draft` with `PATCH` to edit it; a sent or delivered one cannot.
 
-> **Signing rules.** An envelope can only be sent from `Draft`/`Ready`, or re-sent while nobody has signed (otherwise 409). Signers are always created `PENDING` and emails are stored lower-case. Only `SEQUENTIAL` routing is supported. Session tokens (HS256) always expire: 7 days by default, at most 30 (`expiresIn`). A signing session lives 5 minutes in the document storage. Completing a signature re-reads the document, so a voided, advanced or already-signed document is rejected (409/403), and the signed file is discarded if the status cannot be saved (503, retry). Client-side (certificate) signatures are verified against the document before they are stored (`invalid_signature`, `certificate_expired`, `unsupported_algorithm` for non-RSA); the certificate's subject, issuer, serial and expiry are recorded on the signer. Audit telemetry (IP, user agent) is taken from the request, not the body. Signature images must be PNG/JPEG under 1 MB, and a `SIGNATURE` field is required unless the template sets `required: false`. `POST /api/document/:id/sign/verify` checks every signature in the uploaded PDF (max 25 MB) and reports `isIntact: false` when content was added after the last one.
+> **Signing rules.** An envelope can only be sent from `Draft`/`Ready`, or re-sent while nobody has signed (otherwise 409). Signers are always created `PENDING` and emails are stored lower-case. Only `SEQUENTIAL` routing is supported. Session tokens always expire: 7 days by default, at most 30 (`expiresIn`). A token is 30 characters: a version, the expiry, the signer's place in the queue and a truncated HMAC-SHA256 over the document, that place and the expiry (keyed from `NITRO_PRIVATE_JWT_SECRET`), so a signing link is about 90 characters. It holds no email address. Links sent as long JWTs before this change still verify until they expire. A signing session lives 5 minutes in the document storage. Completing a signature re-reads the document, so a voided, advanced or already-signed document is rejected (409/403), and the signed file is discarded if the status cannot be saved (503, retry). Client-side (certificate) signatures are verified against the document before they are stored (`invalid_signature`, `certificate_expired`, `unsupported_algorithm` for non-RSA); the certificate's subject, issuer, serial and expiry are recorded on the signer. Audit telemetry (IP, user agent) is taken from the request, not the body. Signature images must be PNG/JPEG under 1 MB, and a `SIGNATURE` field is required unless the template sets `required: false`. `POST /api/document/:id/sign/verify` checks every signature in the uploaded PDF (max 25 MB) and reports `isIntact: false` when content was added after the last one.
 
 ### 2. Live Preview with Draft Tolerances
 
@@ -256,7 +256,7 @@ sequenceDiagram
     API->>Admin: 200 OK (Next Signer: signer@example.com)
 
     Signer->>API: POST /api/document/:id/session (signerEmail)
-    API->>Signer: 200 OK (sessionToken JWT)
+    API->>Signer: 200 OK (sessionToken)
 
     Signer->>API: POST /api/document/:id/sign/prepare (sessionToken, visual fields)
     API->>API: MuPDF & Canvas apply visual stamps
@@ -306,7 +306,7 @@ curl -X POST http://localhost:3000/api/document/DOC_ID/session \
 curl -X POST http://localhost:3000/api/document/DOC_ID/sign/prepare \
   -H "Content-Type: application/json" \
   -d '{
-    "sessionToken": "JWT_TOKEN_HERE",
+    "sessionToken": "....",
     "fields": {
       "contractor-signature": "data:image/png;base64,iVBORw0KGgo...",
       "contractor-city": "Mumbai"
@@ -363,7 +363,7 @@ Calling `GET /api/document/template/:id` generates standard JSON Schema enriched
 
 ### Dynamic QR Codes
 
-Every QR-bearing template (`quotation`, `invoice`, `receipt`, `session-report`, `appointment-confirmation`, `retainer-contract`, `shoot-contract`) renders a QR code generated with [`uqr`](https://github.com/unjs/uqr), styled from the organisation's branding. **By default, scanning it opens the created document's public link**, `<NITRO_MDOC_PUBLIC_DOC_URL>/api/document/<id>/view`, which serves the PDF read-only without authentication (the link is a capability URL: anyone holding the id can view that PDF). `POST /api/document/template` returns it as `shareUrl`; document list/detail responses include it too.
+Every QR-bearing template (`quotation`, `invoice`, `receipt`, `session-report`, `appointment-confirmation`, `retainer-contract`, `shoot-contract`) renders a QR code generated with [`uqr`](https://github.com/unjs/uqr), styled from the organisation's branding. **By default, scanning it opens the created document's public link**, `<NITRO_MDOC_PUBLIC_DOC_URL>/d/<id>` (the same as `/api/document/<id>/view`, which older QR codes use and which keeps working), which serves the PDF read-only without authentication (the link is a capability URL: anyone holding the id can view that PDF). `POST /api/document/template` returns it as `shareUrl`; document list/detail responses include it too.
 
 `invoice` and `receipt` are the exception: while an amount is still due they keep the UPI payment QR (`upi://pay?pa=…&am=<amount due>`, needs `accountDetails.upiId`) and switch to the document link once paid.
 
