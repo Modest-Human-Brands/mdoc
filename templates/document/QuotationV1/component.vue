@@ -259,8 +259,7 @@ const styles = {
 
       <Text :style="styles.acceptanceTitle">Acceptance of Terms</Text>
       <Text :style="styles.acceptanceSub">
-        I, <Text>{{ clientName }}</Text
-        >, accept the agreement structure and choose to execute the project under the terms and conditions detailed above.
+        I, <Text>{{ clientName }}</Text>, accept the agreement structure and choose to execute the project under the terms and conditions detailed above.
       </Text>
       <View :style="styles.accGridHeader">
         <Text :style="styles.accCol">For {{ organizationName }}</Text>
