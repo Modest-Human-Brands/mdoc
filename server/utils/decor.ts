@@ -3,6 +3,8 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import sharp from 'sharp'
 import { useStorage } from 'nitro/storage'
+import { FetchError } from 'ofetch'
+import http from '~/server/utils/http'
 
 export type DecorTint = 'none' | 'primary' | 'accent'
 
@@ -69,13 +71,16 @@ async function fetchRemoteImage(rawUrl: string): Promise<Buffer> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REMOTE_TIMEOUT_MS)
   try {
-    const response = await fetch(url, { signal: controller.signal, redirect: 'error' })
-    if (!response.ok) throw new Error(`Image request failed (${response.status})`)
+    // Raw stream: the size cap is enforced while reading, before the whole body is in memory.
+    const response = await http.raw<ReadableStream<Uint8Array>, 'stream'>(url.href, { signal: controller.signal, redirect: 'error', responseType: 'stream', retry: 0 }).catch((error: unknown) => {
+      if (error instanceof FetchError && error.response) throw new Error(`Image request failed (${error.response.status})`)
+      throw error
+    })
     if (!(response.headers.get('content-type') || '').startsWith('image/')) throw new Error('URL is not an image')
 
     const chunks: Uint8Array[] = []
     let total = 0
-    const reader = response.body!.getReader()
+    const reader = response._data!.getReader()
     for (;;) {
       const { done, value } = await reader.read()
       if (done) break

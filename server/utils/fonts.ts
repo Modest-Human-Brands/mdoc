@@ -1,6 +1,7 @@
 import { createUnifont, providers, type Unifont } from 'unifont'
 import { fontStore } from '@ceereals/vue-pdf'
 import { useStorage } from 'nitro/storage'
+import http from '~/server/utils/http'
 
 export interface TemplateFont {
   name: string
@@ -46,15 +47,7 @@ export function candidateFamilies(name: string): string[] {
 const slug = (value: string) => value.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
 
 async function download(url: string): Promise<Buffer> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
-  try {
-    const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) throw new Error(`Font request failed (${response.status})`)
-    return Buffer.from(await response.arrayBuffer())
-  } finally {
-    clearTimeout(timer)
-  }
+  return Buffer.from(await http(url, { responseType: 'arrayBuffer', timeout: FETCH_TIMEOUT_MS }))
 }
 
 async function loadFontFile(family: string, weight: number): Promise<{ data: Buffer; format: 'ttf' | 'woff' } | undefined> {
