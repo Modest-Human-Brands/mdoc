@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.3.32
+
+[compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.31...v0.3.32)
+
+### 🚀 Enhancements
+
+- Update session token handling and improve document view URL structure ([ddcd2ea](https://github.com/Modest-Human-Brands/mdoc/commit/ddcd2ea))
+- Update dependencies and improve HTTP client implementation ([08d912e](https://github.com/Modest-Human-Brands/mdoc/commit/08d912e))
+
+### 🩹 Fixes
+
+- Correct text formatting in acceptance statements across multiple contract components ([03e8ec5](https://github.com/Modest-Human-Brands/mdoc/commit/03e8ec5))
+
+### 💅 Refactors
+
+- Api authentication and authorization logic ([1cf5ac6](https://github.com/Modest-Human-Brands/mdoc/commit/1cf5ac6))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.31
 
 [compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.30...v0.3.31)
