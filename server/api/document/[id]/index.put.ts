@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
         throw fail(409, 'Conflict', 'revision', 'This document changed after you opened it. Reload and apply your changes again.', 'stale_revision')
       }
 
-      const { pageId: organizationPageId, organization } = await loadOrganization(auth.orgId, auth.userId)
+      const { pageId: organizationPageId, organization } = await loadOrganization(auth.orgId, auth.memberId ?? '')
       const owner: string | undefined = properties.Organization?.relation?.[0]?.id
       // Rendering uses the caller's branding, so another organisation's document must never be re-rendered with it.
       if (owner && normalizeId(owner).toLowerCase() !== normalizeId(organizationPageId).toLowerCase()) {

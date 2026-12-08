@@ -17,7 +17,7 @@ response:
         "error": true,
         "status": 401,
         "statusText": "Unauthorized",
-        "message": "Unauthorized",
+        "message": "A valid x-api-key header is required.",
         "data": {
           "errors": [
             { "field": "x-api-key", "message": "A valid x-api-key header is required.", "code": "unauthorized" }

@@ -30,7 +30,8 @@ const createDocSchema = z
     template: z.string().min(1).optional(),
     templateId: z.string().min(1).optional(),
     contactId: notionId,
-    userId: notionId,
+    /** Optional: when sent, it must be the caller (their member page ID or the User page it links to). */
+    userId: notionId.optional(),
     organizationId: z.string().optional(),
     projectId: notionId.optional(),
     data: z.record(z.string(), z.any()).default({}),
@@ -41,9 +42,19 @@ const createDocSchema = z
 export default defineEventHandler(async (event) => {
   try {
     const body = createDocSchema.parse(await readBody(event))
-    const { name: fileName, contactId, userId, projectId } = body
-    if (!sameId(userId, (event.context.auth as AuthContext).userId)) {
-      throw new HTTPError({ statusCode: 403, statusMessage: 'Forbidden', data: { errors: [{ field: 'userId', message: 'userId must match the x-user-id header.', code: 'forbidden' }] } })
+    const { name: fileName, contactId, projectId } = body
+    const caller = event.context.auth as AuthContext
+    if (body.userId && !sameId(body.userId, caller.memberId ?? '') && !(caller.userPageId && sameId(body.userId, caller.userPageId))) {
+      throw new HTTPError({ statusCode: 403, statusMessage: 'Forbidden', data: { errors: [{ field: 'userId', message: 'userId must be the member in the x-user-id header.', code: 'forbidden' }] } })
+    }
+    // The document's User relation points at the User page the member links to.
+    const userId = caller.userPageId
+    if (!userId) {
+      throw new HTTPError({
+        statusCode: 403,
+        statusMessage: 'Forbidden',
+        data: { errors: [{ field: 'x-user-id', message: 'This organization member is not linked to a User in Notion.', code: 'no_linked_user' }] },
+      })
     }
     const templateId = (body.template || body.templateId)!
     const rawData = { ...body.data, ...body.variables }
@@ -55,7 +66,7 @@ export default defineEventHandler(async (event) => {
 
     const auth = event.context.auth as AuthContext
     // The Notion record is authoritative: an `organization` object sent by the caller never reaches a stored document.
-    const { pageId: organizationRelationId, organization } = await loadOrganization(auth.orgId, auth.userId)
+    const { pageId: organizationRelationId, organization } = await loadOrganization(auth.orgId, auth.memberId ?? '')
     const requested = body.organizationId?.trim()
     if (requested && requested !== organization.id && requested !== auth.orgId && !sameId(requested, organizationRelationId)) {
       throw new HTTPError({

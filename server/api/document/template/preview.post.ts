@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
     // An inline `organization` previews edits that are not saved yet; otherwise the Notion record is shown.
     if (variant !== 'sample' && !selected.organization) {
       const auth = event.context.auth as AuthContext
-      selected.organization = (await loadOrganization(auth.orgId, auth.userId, { cached: true })).organization
+      selected.organization = (await loadOrganization(auth.orgId, auth.memberId ?? '', { cached: true })).organization
     }
 
     let renderVariables: Record<string, any>

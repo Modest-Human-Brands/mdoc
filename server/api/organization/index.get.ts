@@ -7,8 +7,8 @@ import { toRouteError } from '~/server/utils/route-error'
 /** The caller's organisation profile and branding, read from Notion on every call. */
 export default defineEventHandler(async (event) => {
   try {
-    const { orgId, userId } = event.context.auth as AuthContext
-    const record = await loadOrganization(orgId, userId)
+    const { orgId, memberId } = event.context.auth as AuthContext
+    const record = await loadOrganization(orgId, memberId ?? '')
     event.res.headers.set('Cache-Control', 'no-store')
     return record
   } catch (error: unknown) {

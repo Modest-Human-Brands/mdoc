@@ -75,7 +75,8 @@ const orgKey = (orgId: string) =>
     .replace(/[^a-z0-9-]/g, '')
 const key = (orgId: string, termSlug: string) => `_terms:${orgKey(orgId)}:${termSlug}.json`
 
-export const orgOf = (event: H3Event) => (event.context.auth as AuthContext).orgId
+/** Terms are stored under the organization's `Id` text. */
+export const orgOf = (event: H3Event) => (event.context.auth as AuthContext).orgSlug
 
 const httpError = (statusCode: number, statusMessage: string, field?: string, message?: string, code?: string) => {
   const error = new HTTPError({ statusCode, statusMessage, ...(field && { data: { errors: [{ field, message, code }] } }) })

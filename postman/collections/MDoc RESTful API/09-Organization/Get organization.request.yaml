@@ -1,6 +1,6 @@
 $kind: http-request
 description: |-
-  The caller's organisation profile and branding, read from the Notion Organization database on every call. x-org-id is the organisation's "Id" slug or its Notion page ID. x-user-id must belong to a member with Status Verified or Active (403 not_a_member otherwise). An unknown organisation is 404; a Notion JSON property that cannot be parsed is 502 invalid_notion_json. Keep the returned revision for an update.
+  The caller's organisation profile and branding, read from the Notion Organization database on every call. x-org-id is the organisation's Notion page ID and x-user-id the page ID of one of its Organization Members with Status Verified or Active (403 not_a_member otherwise). An unknown organisation is 404; a Notion JSON property that cannot be parsed is 502 invalid_notion_json. Keep the returned revision for an update.
 url: '{{base_url}}/api/organization'
 method: GET
 headers:

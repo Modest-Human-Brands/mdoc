@@ -1,14 +1,10 @@
 import { HTTPError, type H3Event } from 'nitro/h3'
 
 import normalizeId from '~/server/utils/notion-normalize-id'
-import { NOTION_ID } from '~/server/utils/notion-errors'
+import type { Auth as AuthContext } from '~/server/utils/auth'
 
-export interface AuthContext {
-  /** Organisation slug (e.g. `modest-human-brands`) or Notion page ID, from `x-org-id`. */
-  orgId: string
-  /** Notion user page ID, from `x-user-id`. */
-  userId: string
-}
+/** Who the request acts for, set by server/middleware/auth.ts. */
+export type { Auth as AuthContext } from '~/server/utils/auth'
 
 interface AccessibleDocument {
   properties?: { User?: { relation?: { id: string }[] }; Organization?: { relation?: { id: string }[] } }
@@ -36,16 +32,16 @@ export function canAccessDocument(event: H3Event, document: AccessibleDocument) 
 }
 
 /**
- * Throws 403 unless the document belongs to the caller identified by `x-user-id` / `x-org-id`.
- * The organisation is compared when `x-org-id` is a Notion page ID (a slug cannot be matched to a relation).
+ * Throws 403 unless the document belongs to the caller: its User is the User page of the member in `x-user-id`
+ * and its Organization, when set, is the organization in `x-org-id`.
  */
 export function assertDocumentAccess(event: H3Event, document: AccessibleDocument) {
   const auth = event.context.auth as AuthContext | undefined
   if (!auth) throw new HTTPError({ statusCode: 401, statusMessage: 'Unauthorized' })
 
   const owner = document.properties?.User?.relation?.[0]?.id
-  if (!owner || !same(owner, auth.userId)) throw deny('x-user-id')
+  if (!owner || !auth.userPageId || !same(owner, auth.userPageId)) throw deny('x-user-id')
 
   const organization = document.properties?.Organization?.relation?.[0]?.id
-  if (organization && NOTION_ID.test(auth.orgId) && !same(organization, auth.orgId)) throw deny('x-org-id')
+  if (organization && !same(organization, auth.orgId)) throw deny('x-org-id')
 }

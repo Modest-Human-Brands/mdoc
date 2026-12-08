@@ -20,7 +20,6 @@ import { organizationSchema } from '~/templates/document/_shared/organization'
  */
 
 /** Membership statuses that may read and change an organisation (bank details included). */
-const MEMBER_STATUSES = new Set(['Verified', 'Active'])
 const CACHE_MS = 30_000
 
 type Properties = Record<string, any>
@@ -77,16 +76,12 @@ async function findPage(orgId: string): Promise<OrganizationPage> {
   return results[0] as unknown as OrganizationPage
 }
 
-async function assertMember(page: OrganizationPage, userId: string) {
+/** The member page (`x-user-id`) must be one of the organisation's members. The middleware already checked its status. */
+async function assertMember(page: OrganizationPage, memberId: string) {
   const relation = page.properties['Organization Members'] as { relation?: { id: string }[] } | undefined
-  // One lookup per member. A page lists at most 25 relations, far above the size of any organisation here.
-  const members = await Promise.all((relation?.relation ?? []).map(({ id }) => notion.pages.retrieve({ page_id: id }) as unknown as Promise<OrganizationPage>))
-
-  const allowed = members.some(
-    ({ properties }) =>
-      MEMBER_STATUSES.has(properties.Status?.status?.name ?? properties.Status?.select?.name ?? '') && (properties.User?.relation ?? []).some((user: { id: string }) => sameId(user.id, userId))
-  )
-  if (!allowed) throw fail(403, 'Forbidden', 'x-user-id', 'You are not a verified member of this organisation.', 'not_a_member')
+  if (!(relation?.relation ?? []).some(({ id }) => sameId(id, memberId))) {
+    throw fail(403, 'Forbidden', 'x-user-id', 'You are not a verified member of this organisation.', 'not_a_member')
+  }
 }
 
 const textOf = (properties: Properties, name: string) => notionTextStringify(properties[name]?.rich_text ?? []).trim()
@@ -148,19 +143,19 @@ const toRecord = (page: OrganizationPage): OrganizationRecord => ({
 })
 
 const cache = new Map<string, { expiresAt: number; record: OrganizationRecord }>()
-const cacheKey = (orgId: string, userId: string) => `${orgId.trim().toLowerCase()}|${normalizeId(userId).toLowerCase()}`
+const cacheKey = (orgId: string, memberId: string) => `${normalizeId(orgId).toLowerCase()}|${normalizeId(memberId).toLowerCase()}`
 
 /**
- * The caller's organisation as Notion holds it, after checking that `userId` is a member. `cached` accepts a copy up
+ * The caller's organisation as Notion holds it, after checking that `memberId` is one of its members. `cached` accepts a copy up
  * to 30 seconds old and is only for previews; anything that stores a document reads Notion again.
  */
-export async function loadOrganization(orgId: string, userId: string, options: { cached?: boolean } = {}): Promise<OrganizationRecord> {
-  const key = cacheKey(orgId, userId)
+export async function loadOrganization(orgId: string, memberId: string, options: { cached?: boolean } = {}): Promise<OrganizationRecord> {
+  const key = cacheKey(orgId, memberId)
   const hit = options.cached ? cache.get(key) : undefined
   if (hit && hit.expiresAt > Date.now()) return structuredClone(hit.record)
 
   const page = await findPage(orgId.trim())
-  await assertMember(page, userId)
+  await assertMember(page, memberId)
   const record = toRecord(page)
   cache.set(key, { expiresAt: Date.now() + CACHE_MS, record })
   return structuredClone(record)
@@ -310,12 +305,12 @@ function checkLogoUrl(logo: string | null | undefined) {
   throw fail(400, 'Bad Request', 'branding.logo', 'logo must be a PNG or JPEG data URL, or an http(s) URL.', 'invalid_logo')
 }
 
-export function updateOrganization(orgId: string, userId: string, patch: OrganizationPatch, publicBase: string): Promise<OrganizationRecord> {
+export function updateOrganization(orgId: string, memberId: string, patch: OrganizationPatch, publicBase: string): Promise<OrganizationRecord> {
   return findPage(orgId.trim()).then(({ id }) =>
     // One writer per organisation in this process, so the revision check and the write cannot be split.
     withDocumentLock(`organization:${normalizeId(id)}`, async () => {
       const page = await findPage(id)
-      await assertMember(page, userId)
+      await assertMember(page, memberId)
       if (revisionOf(page) !== patch.revision) {
         throw fail(409, 'Conflict', 'revision', 'This organisation changed in Notion after you loaded it. Reload and apply your changes again.', 'stale_revision')
       }

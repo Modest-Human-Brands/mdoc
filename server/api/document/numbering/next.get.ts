@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
     }
 
     const auth = event.context.auth as AuthContext
-    const orgName = (await loadOrganization(auth.orgId, auth.userId, { cached: true })).organization.name
+    const orgName = (await loadOrganization(auth.orgId, auth.memberId ?? '', { cached: true })).organization.name
     const prefix = `${orgCode(orgName)}-${TYPE_LETTER[query.templateId] ?? 'D'}-${String(new Date().getFullYear()).slice(-2)}`
 
     const config = useRuntimeConfig()

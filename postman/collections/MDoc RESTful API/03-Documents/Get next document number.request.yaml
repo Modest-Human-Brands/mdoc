@@ -4,7 +4,7 @@ url: '{{base_url}}/api/document/numbering/next?templateId=invoice'
 method: GET
 headers:
   - key: x-org-id
-    value: modest-human-brands
+    value: '{{organization_id}}'
     disabled: true
 queryParams:
   - key: templateId
