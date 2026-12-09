@@ -29,8 +29,7 @@ export default definePlugin(() => {
   }
 
   // Read at build time by nitro.config.ts (and so inlined empty in the image): take it from the runtime environment too.
-  const notionDbId = process.env.NITRO_MDOC_PRIVATE_NOTION_DB_ID || process.env.NOTION_DB_ID
-  if (notionDbId && !config.private.notionDbId) config.private.notionDbId = notionDbId
+  if (process.env.NOTION_DB_ID) config.private.notionDbId = process.env.NOTION_DB_ID
 
   const docUrl = process.env.NITRO_MDOC_PUBLIC_DOC_URL
   if (docUrl) config.public.docUrl = docUrl
