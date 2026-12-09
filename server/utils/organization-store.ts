@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from './brand'
 export interface OrganizationProfile {
   id: string
   name: string
@@ -54,7 +55,7 @@ export const sampleOrganization: OrganizationProfile = {
   website: 'https://modesthumanbrands.com',
   contactEmail: 'contact@modesthumanbrands.com',
   billingEmail: 'billing@modesthumanbrands.com',
-  branding: { logo: 'https://modesthumanbrands.com/logo.svg', ...BRAND_DEFAULTS },
+  branding: { logo: BRAND_LOGO_URL, ...BRAND_DEFAULTS },
   phone: '+919999999999',
   whatsapp: '+919999999999',
   socials: {

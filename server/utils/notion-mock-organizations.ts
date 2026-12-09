@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from './brand'
 /**
  * Development stand-ins for the Notion "Organization" and "Organization Member" databases. Page IDs and branding
  * follow the real rows; every other value is made up.
@@ -32,7 +33,7 @@ const SEEDS: Seed[] = [
     slug: 'modest-human-brands',
     name: 'Modest Human Brands',
     memberPrefix: 'aaaaaaaa-0000-4000-8000-00000000000',
-    branding: { logo: 'https://modesthumanbrands.com/logo.svg', color: { primary: '#111827', accent: '#5945EA' }, font: 'Exo2' },
+    branding: { logo: BRAND_LOGO_URL, color: { primary: '#111827', accent: '#5945EA' }, font: 'Exo2' },
   },
   {
     pageId: '307ee3b0-289a-8116-afb0-f6a1795a27a0',
