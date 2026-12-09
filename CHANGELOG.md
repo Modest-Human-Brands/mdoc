@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.3.33
+
+[compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.32...v0.3.33)
+
+### 🚀 Enhancements
+
+- Update environment variables and improve branding consistency ([e57faf7](https://github.com/Modest-Human-Brands/mdoc/commit/e57faf7))
+
+### 🩹 Fixes
+
+- Streamline notionDbId assignment from environment variables ([155deef](https://github.com/Modest-Human-Brands/mdoc/commit/155deef))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.3.32
 
 [compare changes](https://github.com/Modest-Human-Brands/mdoc/compare/v0.3.31...v0.3.32)
